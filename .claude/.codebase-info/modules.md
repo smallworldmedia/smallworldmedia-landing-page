@@ -1,6 +1,6 @@
 # Modules
 
-*Last Updated: 2026-11-27*
+*Last Updated: 2026-11-30*
 
 ## Site chrome (`src/components/*.jsx`)
 
@@ -86,7 +86,8 @@ default since Nathan's 10-06 bake, and `?popmode=off` restores the pre-worlds gl
 parity; a project's still album art, two covers or more, collapses into one sequence asset, `frames`
 plus `ar`, so one panel cycles the covers; a cover that is the project's hero, `assets[0]`, leads it as
 frame 0, and a lone cover hero stays a single, 11-05 SQ-16; group types since 11-10, SQ-48: a piece whose lane is null on the globe (`assetLane(asset, 'globe') === null` since US-4: decks, banners, carousels) never tiles, visuals and live-footage pieces tile as ordinary pieces, merch stills ride as one sequence panel, and only `logo` is excluded otherwise; an admat set's stills, two or more, become one `sequence:admat:<group>` panel with no frame cap, led by a same-group hero, while each animated flyer keeps its own tile; `selectPool`, shared by the build and the director, takes the pool's Sanity rank prefix up to `?popcap`, never a lower rank over a higher one, and under `?popequiv` an asset that no longer fits at its own weight shrinks to its fallback pair, else a single (`shrunk`), before the walk stops, SQ-104, 11-15; it replaced the round-robin across kinds) · `worldPatterns.js` (pure, seeded cluster patterns over the tape) · `PopulationDirector.js`
-(one world at a time by default; tile → world assignment; the change clock, a hold then a tide /
+(one world at a time by default, in /featured-projects (Studio) order from the first World since 11-30: `?popchaos` 0 and
+`?popstart` first, `reseed()` setting `lead` 0, where `seed` restores the seeded random opening world; tile → world assignment; the change clock, a hold then a tide /
 blink / surge / cut; current + next world held warm; freeze under the commit's blue; `hold()` at the
 Enter World click stops the clock but lets a change in flight land; `onWorld` feeds the scene's
 colour; name strips (`?popnames`, 0 = none by default since 10-24) placed camera-relative once per world change by `planNames` (`warmSet` holds
@@ -376,8 +377,11 @@ styles in `src/styles/media-slot.css`, lifted out of project-detail.css) · `Cli
 `DirectoryPage.jsx` (the route's one `client:load` island: DirectoryFilter over DirectoryGrid, then
 `SiteFooter` in reveal mode; props `{tags, clients, tiles, shuffle}` from `getDirectoryData()`. It owns the
 filter's URL state and the hidden first frame (`communication.md`). A link to the directory clicked while ON it (the nav's services link, a capture-phase document click, SQ-146, 11-24) applies its filter in place (`readFilter`, or the base filter when the URL has none: jumpToSeat + replaceState) and closes the mobile menu, instead of re-entering the page. A URL with neither `tag` nor
-`client` starts on `defaultFilter` (`DEFAULT_TAG` `album-art`, filter open), rendered so on the server
-and kept bare while it holds; `clear all` writes `?tag=` (every work). With `shuffle` (the Studio's
+`client` starts on a default that turns per load (11-30): `DEFAULT_TAGS` album-art → logo-design → motion-video. The server
+renders the first (`DEFAULT_TAG`), and at mount `defaultTagFor` draws the next (`nextDefaultTag`, the last draw in
+`localStorage swm:directory-default`) on a fresh history entry or a reload of the page, recording it as
+`history.state.dirTag`. Back / Forward keep the entry's tag and so its scroll place, and a reload that drew starts at the
+top. `base` is state (the server's `ssrBase` until mount), filter open, and the URL is kept bare while the default holds; `clear all` writes `?tag=` (every work). With `shuffle` (the Studio's
 `siteSettings.directoryShuffle`) it draws one seed at mount, before the grid shows, for
 `orderTiles(…, 'shuffle', seed)`; the server renders the build order and a shuffled page mounts no
 media until then (11-05, SQ-12). It keeps its own scroll place per
@@ -476,7 +480,7 @@ video's thirds stay together and in order (Nathan 11-13), and a list with no spl
 `logo-design` the logo tiles lead as one block, the order holding inside each; any other filter is
 returned as is; DirectoryPage applies it to `shown`); and the page's pure helpers (a client filter, the tag counts and the lit clients all ask `clientCoverage.js` `tileInCoverage` / `ownersOf`, SQ-76): `matchesFilter`,
 `tagPresence`, `clientPresence(tiles, tags, clients)` (SQ-21: the clients the clients tab keeps lit
-under the picked tags), `DEFAULT_TAG` / `defaultFilter` / `hasFilterParams` / `sameFilter`, `readFilter` /
+under the picked tags), `DEFAULT_TAGS` / `DEFAULT_TAG` / `nextDefaultTag` / `defaultFilter(data, tag)` / `hasFilterParams` / `sameFilter`, `readFilter` /
 `sanitizeFilter` / `filterSearch`, `sizesFor` with per-band column counts and, SQ-74, a leading large-tier clause) · `directoryTune.js` +
 `DirectoryTunePanel.jsx` (`ORDERS`, `PACKS`, `tuneDefaults(shuffle)`; `largeCols` 6 from the large tier up, `?dirlargecols` 1–12, SQ-74; the filter tabs' pure geometry,
 `tabCap(tl)`, `tabSkirt(shape)`, `TAB_TOP` and `TAB_FILL_BELOW`; and `TAB_SHAPE`, the tab's shape as
