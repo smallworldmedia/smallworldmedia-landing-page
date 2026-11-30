@@ -11,9 +11,10 @@
  * no tag means every tag. motion/video is a parent tag (serviceGroups.js): its
  * children show only while it is ticked, it alone is the union of them, and a
  * ticked child narrows it (?tag=promo-video opens the parent too). A URL with neither key starts on the default
- * filter, album-art (defaultFilter, Nathan 11-05): the server renders it too,
- * so a bare load is open and ticked from the first paint, and the default
- * state keeps the URL bare. An explicit URL wins (?client=x shows every tag),
+ * filter, which turns with each load: album art, logo design, motion/video (DEFAULT_TAGS, Nathan 11-30; album-art
+ * alone from 11-05). The server renders album-art, so a first visit is open and ticked from the first paint (a
+ * later load's tick moves at hydration, behind the hidden grid), and the default state keeps the URL bare. Back /
+ * Forward return to the tag that history entry drew (history.state.dirTag), so its place still fits its grid. An explicit URL wins (?client=x shows every tag),
  * and `clear` writes `?tag=`, which reads back as every work. The drawer's
  * names set or clear the client in place through `swm:directory-client`
  * ({ slug | null }); the filter's clients tab picks one the same way, one at
@@ -51,10 +52,13 @@ import { signalRouteReady } from '../../../lib/overlayWipe.js';
 import { coverageOf, toDrawerRoster } from '../../../lib/clientCoverage.js';
 import {
   clientPresence,
+  DEFAULT_TAG,
+  DEFAULT_TAGS,
   defaultFilter,
   filterSearch,
   hasFilterParams,
   matchesFilter,
+  nextDefaultTag,
   orderTiles,
   logoFirst,
   readFilter,
@@ -68,6 +72,39 @@ import { effectiveTags, toggleTag, withGroups } from './serviceGroups.js';
 /* Sent by the drawer's client names (InfoPanel). A literal, not an import
    from here: the shell would pull this page's modules onto every route. */
 const CLIENT_EVENT = 'swm:directory-client';
+
+/* The last default a bare load drew, across visits (DEFAULT_TAGS turn per load). */
+const ROTATION_KEY = 'swm:directory-default';
+
+let firstMount = true;
+
+/** Whether this document was loaded by reloading this very page. */
+function reloadedHere() {
+  const nav = performance.getEntriesByType?.('navigation')?.[0];
+  return nav?.type === 'reload' && new URL(nav.name).pathname === window.location.pathname;
+}
+
+/**
+ * The default tag for this mount: { tag, drawn }. Back / Forward keep the tag
+ * the history entry drew (its scroll place was measured on that grid); a bare
+ * URL on a fresh entry, or a reload of this page, draws the next in turn and
+ * records it on the entry. An explicit filter URL draws nothing.
+ */
+function defaultTagFor(bare) {
+  const reload = firstMount && reloadedHere();
+  firstMount = false;
+  const kept = DEFAULT_TAGS.includes(history.state?.dirTag) ? history.state.dirTag : null;
+  if (!bare || (kept && !reload)) return { tag: kept ?? DEFAULT_TAG, drawn: false };
+  let tag = DEFAULT_TAG;
+  try {
+    tag = nextDefaultTag(localStorage.getItem(ROTATION_KEY));
+    localStorage.setItem(ROTATION_KEY, tag);
+  } catch {
+    /* storage blocked: album art every load, as before */
+  }
+  history.replaceState({ ...history.state, dirTag: tag }, '');
+  return { tag, drawn: true };
+}
 
 /* The page's own scroll place per history entry: { [index]: { y, href } }. */
 const PLACE_KEY = 'swm:directory-place';
@@ -136,11 +173,13 @@ function jumpToSeat(seat, root) {
 export default function DirectoryPage({ tags, clients, tiles, shuffle = false }) {
   const rootRef = useRef(null);
   const seatRef = useRef(null);
-  // The filter a bare URL starts on: the server renders it, so the first
-  // client render matches.
-  const base = useMemo(() => defaultFilter({ tags, clients, tiles }), [tags, clients, tiles]);
-  const [filter, setFilter] = useState(base);
-  const filterRef = useRef(base);
+  // The filter a bare URL starts on. The server renders DEFAULT_TAG's, so the
+  // first client render matches; the mount swaps in this load's turn.
+  const ssrBase = useMemo(() => defaultFilter({ tags, clients, tiles }), [tags, clients, tiles]);
+  const [base, setBase] = useState(ssrBase);
+  const [filter, setFilter] = useState(ssrBase);
+  const filterRef = useRef(ssrBase);
+  const drewRef = useRef(false); // this mount drew a new default: no place to restore
   const [pending, setPending] = useState(true);
   const [tune, setTune] = useState(SSR_TUNE);
   const [defaults, setDefaults] = useState(SSR_TUNE);
@@ -154,11 +193,16 @@ export default function DirectoryPage({ tags, clients, tiles, shuffle = false })
     setDefaults(d);
     setTune(readTune(window.location.search, d));
     setSeed((Math.random() * 2 ** 32) >>> 0);
-    const want = hasFilterParams(window.location.search) ? readFilter(window.location.search) : base;
+    const bare = !hasFilterParams(window.location.search);
+    const { tag, drawn } = defaultTagFor(bare);
+    drewRef.current = drawn;
+    const first = defaultFilter({ tags, clients, tiles }, tag);
+    setBase(first);
+    const want = bare ? first : readFilter(window.location.search);
     const next = sanitizeFilter({ tags, clients, tiles }, want.tags, want.client);
     filterRef.current = next;
     setFilter(next);
-    const search = urlSearch(next, base);
+    const search = urlSearch(next, first);
     if (search !== window.location.search) writeUrl(search);
     // Mount only: the props are the build's and never change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -236,10 +280,12 @@ export default function DirectoryPage({ tags, clients, tiles, shuffle = false })
   }, []);
 
   // The grid is at its real width: restore a Back / Forward / reload place,
-  // then show it. A fresh visit's state says 0 and stays at the top.
+  // then show it. A fresh visit's state says 0 and stays at the top, and so
+  // does a reload that drew the next default (a new grid, no place in it).
   const onReady = useCallback(() => {
     const state = history.state;
-    if (state?.scrollY > 0) {
+    if (state?.scrollY > 0 && drewRef.current) scrollToY(0);
+    else if (state?.scrollY > 0) {
       const place = readPlaces()[state.index];
       scrollToY(place?.href === here() ? place.y : state.scrollY);
     }

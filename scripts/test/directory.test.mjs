@@ -16,6 +16,8 @@ import {
   filterSearch,
   sanitizeFilter,
   defaultFilter,
+  DEFAULT_TAGS,
+  nextDefaultTag,
   hasFilterParams,
   sameFilter,
   sizesFor,
@@ -390,6 +392,27 @@ test('readFilter / filterSearch: ?tag=a,b&client=slug both ways, other params ke
   assert.equal(filterSearch('?tag=a&client=x&dirorder=mix', ['a'], null, true), '?dirorder=mix', 'the default keeps the URL bare')
   const round = filterSearch('', ['a', 'b'], 'x')
   assert.deepEqual(readFilter(round), { tags: ['a', 'b'], client: 'x' }, 'what it writes reads back')
+})
+
+test('the default filter turns per load: album art, logo design, motion/video, then round again', () => {
+  assert.deepEqual(DEFAULT_TAGS, ['album-art', 'logo-design', 'motion-video'])
+  assert.equal(nextDefaultTag(null), 'album-art', 'a first visit opens where the server rendered')
+  assert.equal(nextDefaultTag('not-a-tag'), 'album-art')
+  const seen = []
+  let last = null
+  for (let i = 0; i < 6; i++) seen.push((last = nextDefaultTag(last)))
+  assert.deepEqual(seen, ['album-art', 'logo-design', 'motion-video', 'album-art', 'logo-design', 'motion-video'])
+  // Each turn resolves to a real filter: motion/video is the parent, open over its children's tiles.
+  const tags = [{ slug: 'album-art' }, { slug: 'logo-design' }, { slug: '2d-animation' }, { slug: 'promo-video' }]
+  const tiles = [
+    { client: 'a', services: ['album-art'] },
+    { client: 'b', services: ['logo-design'] },
+    { client: 'c', services: ['promo-video'] },
+  ]
+  const data = { tags, clients: [], tiles }
+  for (const tag of DEFAULT_TAGS) assert.deepEqual(defaultFilter(data, tag), { tags: [tag], client: null }, tag)
+  // NC: a turn with no tiles falls back to every work, as album-art always has.
+  assert.deepEqual(defaultFilter({ ...data, tiles: [tiles[0]] }, 'logo-design'), { tags: [], client: null })
 })
 
 test('the default filter: a bare URL starts on album-art, any filter key in the URL wins', () => {

@@ -42,6 +42,7 @@ import {
   POP_LIVE,
   POP_TIERS,
   POP_HANDOFFS,
+  POP_STARTS,
   POP_SHAPES,
   POP_UNIT_LOOKS,
   POP_PORTRAITS,
@@ -253,10 +254,12 @@ export default function PopTunePanel({ sceneApiRef }) {
         onPick={(n) => toggle('transitions', n)}
       />
       <Row label="chaos" param="chaos" value={s.chaos} min={0} max={1} step={0.05} onChange={set} />
+      <Segmented label="start" value={s.start} options={POP_STARTS} onPick={(m) => set('start', m)} />
       <p className="hero-tune__note">
-        ?pophold · ?popholdjit · ?poptrans · ?poptransset · ?popchaos. tide = the scroll surges
+        ?pophold · ?popholdjit · ?poptrans · ?poptransset · ?popchaos · ?popstart. tide = the scroll surges
         one full span, the next world pours in from the top pole; blink / surge swap in place;
-        cut = at once. chaos 0 walks the /work order and the set in turn, 1 draws both at random.
+        cut = at once. chaos 0 walks the /featured-projects order and the set in turn, 1 draws both at random.
+        start first = the first World opens every visit, seed = the seed draws it.
         a change knob applies from the next change.
       </p>
 

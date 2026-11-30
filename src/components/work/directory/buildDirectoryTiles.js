@@ -442,12 +442,19 @@ export function sizesFor(
   return `(min-width: ${largeFrom}px) ${vw(large)}, (max-width: 768px) ${vw(phone)}, (max-width: 1024px) ${vw(tablet)}, ${vw(desktop)}`;
 }
 
-/** The tag a load with no filter in its URL starts on (Nathan, 11-05). */
-export const DEFAULT_TAG = 'album-art';
+/** The tags a load with no filter in its URL starts on, one per load in turn (Nathan 11-30: album art, logo design,
+    motion; album-art alone from 11-05). motion-video is the Motion/Video parent (serviceGroups.js). */
+export const DEFAULT_TAGS = ['album-art', 'logo-design', 'motion-video'];
 
-/** The filter a bare load starts from: DEFAULT_TAG where it has tiles, else every work. */
-export function defaultFilter(data) {
-  return sanitizeFilter(data, [DEFAULT_TAG], null);
+/** The first in turn: what the server renders and a first visit opens on. */
+export const DEFAULT_TAG = DEFAULT_TAGS[0];
+
+/** The tag after `last` in DEFAULT_TAGS; the first when `last` is none of them. */
+export const nextDefaultTag = (last) => DEFAULT_TAGS[(DEFAULT_TAGS.indexOf(last) + 1) % DEFAULT_TAGS.length];
+
+/** The filter a bare load starts from: `tag` where it has tiles, else every work. */
+export function defaultFilter(data, tag = DEFAULT_TAG) {
+  return sanitizeFilter(data, [tag], null);
 }
 
 /** Whether the URL names a filter at all (a `tag` or `client` key, even empty). */

@@ -673,6 +673,20 @@ test('director: chaos 0 walks the /featured-projects order and the set in turn; 
   director.dispose()
 })
 
+test('director: ?popstart first opens every seed on the first World; seed lets the seed draw it', () => {
+  const eight = Array.from({ length: 8 }, (_, i) => ({ slug: `w${i}`, clientName: `W${i}`, title: null, services: [], assets: pool(4, 'video', `w${i}-`) }))
+  const leads = (start) =>
+    [1, 2, 3, 5, 8, 13, 21, 34].map((seed) => {
+      const { director } = makeDirector({ seed, start }, { worlds: eight })
+      const lead = director.lead
+      director.dispose()
+      return lead
+    })
+  assert.deepEqual(leads('first'), [0, 0, 0, 0, 0, 0, 0, 0])
+  // NC: the seed's draw opens on other worlds.
+  assert.ok(new Set(leads('seed')).size > 1, `seed leads ${leads('seed')}`)
+})
+
 test('director: an in-place change re-lays every tile onto the next world at once (cut)', async () => {
   const seen = []
   const { director, panels, textureManager } = makeDirector({ seed: 4, chaos: 0 }, { onWorld: (w) => seen.push(w.slug) })
@@ -3472,8 +3486,9 @@ test('spans: layIn hands applyPlan one delay per unit; units off keeps one draw 
   const random = Math.random
   const directors = []
   try {
-    // Units on: a relayout on a new seed lays new units, and each one's members start their swaps together.
-    const { director, panels } = unitDirector({}, { canAnimate: () => true })
+    // Units on: a relayout on a new seed lays new units, and each one's members start their swaps together. The
+    // seed draws the start world here (?popstart=seed), so the new seed lands on another world.
+    const { director, panels } = unitDirector({ start: 'seed' }, { canAnimate: () => true })
     directors.push(director)
     director.initialLayout(director.byProminence())
     TUNING.seed = 7
