@@ -86,6 +86,9 @@ export const POP_TIERS = ['auto', 'today', 'lean']; // ?poptier — auto = per-D
  *  world's stills load as it lands; fast = the next world's clips load during the hold, after its own have started
  *  (streamPrefetch.js), and a change starts its clips while its tiles still swap, on a 0.1 s beat. */
 export const POP_HANDOFFS = ['today', 'fast'];
+/** Which world a visit opens on: first = the first /featured-projects World (Studio order; Nathan 11-30), seed =
+ *  the per-visit draw (?popseed) that opened it until then. */
+export const POP_STARTS = ['first', 'seed'];
 /** How a unit member crops its picture under ?popunits (P9): flat = the shader pinches each fragment about the
  *  unit's centre (one density over the unit: no row warp, no kink at the gaps; Nathan 10-31, "yes rebuild cropping
  *  on the graphics card"); rows = the per-row CPU windows before it. */
@@ -126,7 +129,8 @@ const randomSeed = () => Math.floor(Math.random() * 1e6);
 
 export const POP_DEFAULTS = Object.freeze({
   mode: 'tides', // ?popmode — off | tides (POP_MODES). Nathan 10-06: tides is home's globe
-  seed: 0, // ?popseed — the draw (start world, patterns, the change clock); resolved per visit below
+  seed: 0, // ?popseed — the draw (the start world under ?popstart=seed, patterns, the change clock); resolved per visit below
+  start: 'first', // ?popstart — first | seed (POP_STARTS): the world a visit opens on (Nathan 11-30: always the first)
   media: 'all', // ?popmedia — showcase | all | video | still | art (MEDIA_KINDS)
   cap: IS_MOBILE ? CAP_MOBILE : 13, // ?popcap — assets per world, ≤ WORLD_POOL_CAP (bounds texture residency); a phone's CAP_MOBILE since SQ-106
   share: 'weighted', // ?popshare — equal | weighted (tape area ∝ each world's media count)
@@ -138,7 +142,7 @@ export const POP_DEFAULTS = Object.freeze({
   worlds: IS_MOBILE ? WORLDS_MOBILE : 0, // ?popworlds — the clock stops for good once this many worlds have taken the globe, the first included; 0 = never (desktop). A phone's WORLDS_MOBILE since 11-21 (Nathan)
   trans: 0.6, // ?poptrans — seconds a change takes (a tide rolls a full span in it); Nathan 10-23, 0.9 from 10-06
   transitions: Object.freeze(['surge']), // ?poptransset — the set changes draw from (comma list, POP_TRANSITIONS)
-  chaos: 1, // ?popchaos — 0 = editorial order + the set in turn; 1 = a random next world + transition every change
+  chaos: 0, // ?popchaos — 0 = editorial order + the set in turn; 1 = a random next world + transition every change (Nathan 11-30: in order; 1 from 10-06)
   live: 'shared', // ?poplive — shared | tile (POP_LIVE)
   color: 1, // ?popcolor — 1 = the world's projectColor drives the globe + chrome; 0 = brand blue
   enter: 1, // ?popenter — 1 = Enter World opens /work on the world on the globe; 0 = the first World
@@ -197,6 +201,7 @@ const CHOICE = {
   live: ['poplive', POP_LIVE],
   tier: ['poptier', POP_TIERS],
   handoff: ['pophandoff', POP_HANDOFFS],
+  start: ['popstart', POP_STARTS],
   shapes: ['popshapes', POP_SHAPES],
   unitLook: ['popunitlook', POP_UNIT_LOOKS],
   portrait: ['popportrait', POP_PORTRAITS],

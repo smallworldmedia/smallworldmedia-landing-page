@@ -244,10 +244,10 @@ export default class PopulationDirector {
     this.beginHold();
   }
 
-  /** Seed-derived start: which world leads first; the change history resets. */
+  /** The start: the first World under ?popstart=first, else the seed's draw; the change history resets. */
   reseed() {
     this.seed = TUNING.seed;
-    this.lead = Math.floor(mulberry32(hashSeed(`${this.seed}:start`))() * this.worlds.length);
+    this.lead = TUNING.start === 'first' ? 0 : Math.floor(mulberry32(hashSeed(`${this.seed}:start`))() * this.worlds.length);
     this.history = [];
     this.step = 0;
   }
@@ -1464,7 +1464,7 @@ export default class PopulationDirector {
       this.relayout();
       return;
     }
-    if (key === 'seed') this.relayout({ reseed: true });
+    if (key === 'seed' || key === 'start') this.relayout({ reseed: true });
     else if (key === 'patterns') {
       if (this.grouping.members.length > 1 && !TUNING.patterns.includes(this.grouping.name)) this.relayout();
       else if (!this.busy) this.planNext();
