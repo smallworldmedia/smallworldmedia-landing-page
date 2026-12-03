@@ -188,7 +188,7 @@ export default function MediaSlot({
       ? { ...deckPageImage({ playbackId }, ratio, time), sizes: AUTO_SIZES }
       : {
           src: muxPoster(playbackId, SLOT_IMG_WIDTH, time),
-          srcSet: sizes ? muxPosterSrcSet(playbackId) : undefined,
+          srcSet: sizes ? muxPosterSrcSet(playbackId, time) : undefined,
           sizes,
         };
   const poster = isVideo ? muxFace(asset.playbackId, chunk ? chunk.start : 0) : null;
