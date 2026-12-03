@@ -3,7 +3,7 @@
 //   node --test scripts/test/video-chunks.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { muxStream, muxPoster, chunkRanges, chunkWindow, chunkPreview, windowLoop, CHUNK_COUNT, MUX_SEGMENT_SECONDS, PREVIEW_SECONDS } from '../../src/components/work/imageConfig.js'
+import { muxStream, muxPoster, muxPosterSrcSet, chunkRanges, chunkWindow, chunkPreview, windowLoop, CHUNK_COUNT, MUX_SEGMENT_SECONDS, PREVIEW_SECONDS } from '../../src/components/work/imageConfig.js'
 import { buildContentFlow, expandChunks, splitHero, HERO_SPLIT_AT } from '../../src/components/work/detail/buildContentFlow.js'
 
 const D = 46.722633 // the Bedouin Knockdown Center promo's Mux duration
@@ -16,6 +16,17 @@ test('muxStream: a start adds asset_start_time, the end stays last and once; no 
   assert.equal(muxStream('abc', 31.148, 'min_resolution=270p', 15.574), 'https://stream.mux.com/abc.m3u8?min_resolution=270p&asset_start_time=15.574&asset_end_time=31.148')
   assert.equal(muxPoster('abc', 700), 'https://image.mux.com/abc/thumbnail.webp?width=700&fit_mode=preserve&time=0')
   assert.equal(muxPoster('abc', 700, 15.574), 'https://image.mux.com/abc/thumbnail.webp?width=700&fit_mode=preserve&time=15.574')
+})
+
+// The directory hands its posters a srcset, and the browser takes a rung from it
+// over `src`: every rung must be cut at the third's own start, or thirds 2 and 3
+// hold the whole video's first frame while they load.
+test('muxPosterSrcSet: every rung is cut at the given time (a third\'s own first frame); no time is frame 0', () => {
+  const [, second] = expandChunks([video('v', { splitIntoThirds: true })])
+  const rungs = muxPosterSrcSet('abc', second.chunk.start).split(', ')
+  assert.ok(rungs.length > 1)
+  for (const r of rungs) assert.match(r, new RegExp(`&time=${second.chunk.start} \\d+w$`))
+  for (const r of muxPosterSrcSet('abc').split(', ')) assert.match(r, /&time=0 \d+w$/)
 })
 
 test('chunkRanges: equal thirds that touch, never overlap, and cover [0, duration]', () => {

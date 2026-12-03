@@ -145,9 +145,10 @@ export function sanitySrcSet(url, nativeWidth) {
     .join(', ');
 }
 
-/** A video poster's srcset over SRCSET_WIDTHS (muxPoster). */
-export function muxPosterSrcSet(playbackId) {
-  return SRCSET_WIDTHS.map((w) => `${muxPoster(playbackId, w)} ${w}w`).join(', ');
+/** A video poster's srcset over SRCSET_WIDTHS (muxPoster), every rung cut at
+ *  `time`: a chunk's is its own first frame, as its `src` is. */
+export function muxPosterSrcSet(playbackId, time = 0) {
+  return SRCSET_WIDTHS.map((w) => `${muxPoster(playbackId, w, time)} ${w}w`).join(', ');
 }
 
 /* — The deck wall's pages (SQ-79, Nathan 11-13): each page loads at its drawn
